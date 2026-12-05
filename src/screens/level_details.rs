@@ -3,8 +3,10 @@ use std::{borrow::Cow, fs::{self, File}, path::{Path, PathBuf}};
 use anyhow::Result;
 use chardetng::EncodingDetector;
 use imgui_app::{dear_imgui_rs, Fonts, ImguiCursorExt, Textures};
-use dear_imgui_rs::{ChildFlags,
+use dear_imgui_rs::{
+    ChildFlags,
     FontId,
+    Key,
     StyleColor,
     StyleVar,
     TableFlags,
@@ -274,7 +276,7 @@ pub fn build_ui(_shared: &mut SharedState, state: &mut State, ui: &Ui, textures:
         let width_avail = ui.content_region_avail()[0];
         ui.move_cursor([width_avail - 8.0 - width_text - width_padding, -frame_padding[1]]);
         
-        if ui.button("Go Back") {
+        if ui.button("Go Back") || ui.is_key_pressed(Key::F2) {
             for texture_id in state.tilesets.iter_mut()
                 .chain(state.gradients.iter_mut())
                 .chain(state.custom_objects.iter_mut())

@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use imgui_app::dear_imgui_rs::{ChildFlags, StyleColor, StyleVar, Ui};
+use imgui_app::dear_imgui_rs::{ChildFlags, Key, StyleColor, StyleVar, Ui};
 
 use crate::{SharedState, Task, widgets::{error_display, filtered_list_box}};
 
@@ -10,6 +10,7 @@ pub struct State {
     pub filtered_indices: Vec<usize>,
     pub filter: String,
     pub selected_level_index: Option<usize>,
+    pub get_focus: bool
 }
 
 impl State {
@@ -26,6 +27,7 @@ impl State {
             filtered_indices,
             filter: String::new(),
             selected_level_index: Some(0),
+            get_focus: true
         }
     }
 }
@@ -60,6 +62,10 @@ fn build_ui_inner(shared: &mut SharedState, state: &mut State, ui: &Ui) -> Task 
     
     let mut open_level = false;
     
+    if ui.is_key_pressed(Key::Slash) {
+        state.get_focus = true;
+    }
+    
     {
         let inner_spacing_x = unsafe { ui.style().item_inner_spacing()[0] };
         let button_width = (ui.content_region_avail_width() * (1.0 / 6.0)).round();
@@ -69,12 +75,26 @@ fn build_ui_inner(shared: &mut SharedState, state: &mut State, ui: &Ui) -> Task 
         hint_color[3] *= 0.25;
         let _token = ui.push_style_color(StyleColor::TextDisabled, hint_color);
         
+        if state.get_focus {
+            ui.set_keyboard_focus_here();
+            state.get_focus = false;
+        }
+        
         ui.set_next_item_width(input_width);
         if ui.input_text("##Level filter", &mut state.filter)
             .hint("Filter levels")
             .build()
         {
             state.filtered_indices = filter_levels(&state.levels, &state.filter.to_lowercase());
+            
+            // If there's no selection, select the first level in the list
+            let is_selection_lost = match &state.selected_level_index {
+                Some(current_index) => !state.filtered_indices.contains(current_index),
+                None => true
+            };
+            if is_selection_lost {
+                state.selected_level_index = state.filtered_indices.first().cloned();
+            }
         }
 
         ui.same_line_with_spacing(0.0, inner_spacing_x);

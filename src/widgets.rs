@@ -32,43 +32,46 @@ where
     Label: AsRef<str>,
     Item: AsRef<str>,
 {
-    let mut double_click = false;
+    let mut commit = ui.is_key_pressed(Key::Enter);
     let mut found_index = false;
-    let mut show_selected = false;
+    let prev_index = current_index.clone();
     
-    if ui.is_key_pressed(Key::DownArrow)
-        && let Some(item_index) = current_index.as_mut()
-        && let Some(list_index) = indices.iter()
-            .position(|i| i == item_index)
-        && let Some(new_index) = indices.get(list_index + 1)
-    {
-        *item_index = *new_index;
-        show_selected = true;
+    if ui.is_key_pressed(Key::DownArrow) {
+        match current_index {
+            Some(item_index) => {
+                if let Some(list_index) = indices.iter().position(|i| i == item_index)
+                    && let Some(new_index) = indices.get(list_index + 1)
+                {
+                    *item_index = *new_index;
+                }
+            }
+            None => {
+                if let Some(new_index) = indices.first() {
+                    current_index.replace(*new_index);
+                }
+            }
+        }
     }
     else if ui.is_key_pressed(Key::UpArrow)
         && let Some(item_index) = current_index.as_mut()
-        && let Some(list_index) = indices.iter()
-            .position(|i| i == item_index)
+        && let Some(list_index) = indices.iter().position(|i| i == item_index)
         && list_index > 0
         && let Some(new_index) = indices.get(list_index - 1)
     {
         *item_index = *new_index;
-        show_selected = true;
     }
     else if ui.is_key_pressed(Key::Home)
-        && let Some(item_index) = current_index.as_mut()
         && let Some(new_index) = indices.first()
     {
-        *item_index = *new_index;
-        show_selected = true;
+        current_index.replace(*new_index);
     }
     else if ui.is_key_pressed(Key::End)
-        && let Some(item_index) = current_index.as_mut()
         && let Some(new_index) = indices.last()
     {
-        *item_index = *new_index;
-        show_selected = true;
+        current_index.replace(*new_index);
     }
+    
+    let show_selected = *current_index != prev_index;
     
     ui.table(label.as_ref())
         .flags(TableFlags::BORDERS | TableFlags::SCROLL_Y)
@@ -93,7 +96,7 @@ where
                 .build()
             {
                 if ui.is_mouse_double_clicked(MouseButton::Left) {
-                    double_click = true;
+                    commit = true;
                 }
                 *current_index = Some(*item_idx);
                 found_index = true;
@@ -107,7 +110,7 @@ where
         }
     });
     
-    double_click
+    commit
 }
 
 pub fn checklist_box<Label>(
