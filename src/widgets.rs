@@ -1,7 +1,16 @@
 use std::path::PathBuf;
 
-use imgui_app::dear_imgui_rs;
-use dear_imgui_rs::{ChildFlags, Key, MouseButton, StyleColor, StyleVar, Ui, WindowFlags};
+use imgui_app::dear_imgui_rs::{
+    ChildFlags,
+    Key,
+    MouseButton,
+    StyleColor,
+    StyleVar,
+    Ui,
+    SelectableFlags,
+    TableFlags,
+    WindowFlags
+};
 
 pub fn text_centered<T: AsRef<str>>(ui: &Ui, text: T) {
     let [width_avail, _] = ui.content_region_avail();
@@ -61,12 +70,15 @@ where
         show_selected = true;
     }
     
-    ui.child_window(label.as_ref())
-        .size(size)
-        .flags(WindowFlags::NO_MOVE)
-        .child_flags(ChildFlags::ALWAYS_USE_WINDOW_PADDING)
-    .build(ui, || {
+    ui.table(label.as_ref())
+        .flags(TableFlags::BORDERS | TableFlags::SCROLL_Y)
+        .outer_size(size)
+        .column("Level").done()
+    .build(|ui| {
         for item_idx in indices {
+            ui.table_next_row();
+            ui.table_next_column();
+            
             let item = &list_items[*item_idx];
             let is_selected = *current_index == Some(*item_idx);
             
@@ -75,6 +87,7 @@ where
             }
             
             if ui.selectable_config(item)
+                .flags(SelectableFlags::SPAN_ALL_COLUMNS)
                 .allow_double_click(true)
                 .selected(is_selected)
                 .build()

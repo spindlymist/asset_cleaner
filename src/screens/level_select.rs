@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use imgui_app::dear_imgui_rs::{StyleColor, StyleVar, Ui};
+use imgui_app::dear_imgui_rs::{ChildFlags, StyleColor, StyleVar, Ui};
 
 use crate::{SharedState, Task, widgets::{error_display, filtered_list_box}};
 
@@ -43,6 +43,15 @@ impl AsRef<str> for LevelListItem {
 }
 
 pub fn build_ui(shared: &mut SharedState, state: &mut State, ui: &Ui) -> Task {
+    let _token = ui.push_style_var(StyleVar::WindowPadding([8.0, 8.0]));
+    ui.child_window("LevelSelect")
+        .size([-1.0, -1.0])
+        .child_flags(ChildFlags::ALWAYS_USE_WINDOW_PADDING)
+        .build(ui, || build_ui_inner(shared, state, ui))
+        .unwrap_or_default()
+}
+
+fn build_ui_inner(shared: &mut SharedState, state: &mut State, ui: &Ui) -> Task {
     if let Some(err) = state.error.as_ref() {
         ui.text(format!("An error occurred while listing levels:"));
         error_display(ui, err);
@@ -52,15 +61,14 @@ pub fn build_ui(shared: &mut SharedState, state: &mut State, ui: &Ui) -> Task {
     let mut open_level = false;
     
     {
-        ui.set_cursor_pos([8.0, 8.0]);
+        let inner_spacing_x = unsafe { ui.style().item_inner_spacing()[0] };
+        let button_width = (ui.content_region_avail_width() * (1.0 / 6.0)).round();
+        let input_width = ui.content_region_avail_width() - button_width - inner_spacing_x;
         
-        let _spacing = ui.push_style_var(StyleVar::ItemSpacing([4.0, 1.0]));
         let mut hint_color = ui.style_color(StyleColor::Text);
         hint_color[3] *= 0.25;
-        let _hint_color_token = ui.push_style_color(StyleColor::TextDisabled, hint_color);
+        let _token = ui.push_style_color(StyleColor::TextDisabled, hint_color);
         
-        let full_width = ui.content_region_avail()[0] - 8.0;
-        let input_width = full_width * (10.0/12.0) - unsafe { ui.style().item_spacing()[0] / 2.0 };
         ui.set_next_item_width(input_width);
         if ui.input_text("##Level filter", &mut state.filter)
             .hint("Filter levels")
@@ -69,17 +77,16 @@ pub fn build_ui(shared: &mut SharedState, state: &mut State, ui: &Ui) -> Task {
             state.filtered_indices = filter_levels(&state.levels, &state.filter.to_lowercase());
         }
 
-        ui.same_line();
-        open_level |= ui.button_with_size("Open", [-8.0, 0.0]);
+        ui.same_line_with_spacing(0.0, inner_spacing_x);
+        open_level |= ui.button_with_size("Open", [button_width, 0.0]);
     }
     
-    let _list_padding = ui.push_style_var(StyleVar::WindowPadding([12.0, 10.0]));
     open_level |= filtered_list_box(ui,
         "##Level list",
         &mut state.selected_level_index,
         &state.levels,
         &state.filtered_indices,
-        [-8.0, -1.0]);
+        [-1.0, -1.0]);
     
     if open_level
         && let Some(index) = state.selected_level_index
